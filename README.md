@@ -4,6 +4,10 @@
 
 車3種類と海沿いのコースの素材が入っています。UEで最初に開いたときに自動で組み込まれるので、素材を探したり買ったりする必要はありません。出典は [Assets/CREDITS.md](Assets/CREDITS.md) にあります。
 
+[![トレイラーを見る（30秒）](docs/trailer.jpg)](https://github.com/YusukeHarada/car-game/releases/download/trailer-1/coastline-drift-trailer.mp4)
+
+画像を押すと、実際のゲーム画面から撮った30秒のトレイラー（1920×1080、音つき、約58MB）を開きます。撮り方は「[トレイラーを撮る](#トレイラーを撮る)」にあります。
+
 ## 操作
 
 | 操作 | キーボード | ゲームパッド |
