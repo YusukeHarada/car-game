@@ -22,7 +22,7 @@
 > 実際のMacでの動作はまだ確認できていません。Epicの[公式の対応表](https://dev.epicgames.com/documentation/en-us/unreal-engine/macos-development-requirements-for-unreal-engine?application_version=5.8)には、macOS 27とXcode 27が載っていません（2026年12月時点）。UE 5.8のエディタ用のビルドは通ったという[利用者の報告](https://forums.unrealengine.com/t/ue5-8-unable-to-build-game-on-macos-27/2746676)があるので、この組み合わせで試します。
 
 1. Epic Games Launcherを入れてサインインし、Unreal Engine **5.8.4** のインストール画面を開きます。オプションではStarter Content、Templates、Engine Source、デバッグ用シンボル、Mac以外の対象機種を外します。表示される必要な容量に、Xcodeと作業用の余裕を足して、空き容量に収まるか確かめます。
-2. App StoreからXcodeを入れて一度起動し、規約に同意します。追加の部品はmacOS用だけで足ります。iOSなどのシミュレーターは要りません。
+2. App StoreからXcodeを入れて一度起動し、規約に同意します。追加の部品はmacOS用だけで足ります。iOSなどのシミュレーターは要りません。続けて、Xcodeの設定（Settings）の「Components」から**Metal Toolchain**を入れます。描画に必要な部品で、Xcode本体には入っていません。
 3. 空き容量をもう一度確かめて、UE 5.8.4を入れます。別の版を使う場合は、`CarGame.uproject` をテキストエディタで開き、`"EngineAssociation": "5.8"` をその版に書き換えます。
 4. `CarGame.uproject` を開きます。モジュールを再ビルドするか聞かれたら「Yes」を選びます。
 5. 初回だけ「車と景色を準備しています」と出ます。「準備ができました」と表示されるまで待ちます。
