@@ -19,9 +19,9 @@ cp build/web/index.html "$TO/"
 cp Web/README.public.md "$TO/README.md"
 cp Source/CarGame/RaceCore/{TrackModel,CarSim,RaceSim,CourseMesh}.{h,cpp} Source/CarGame/RaceCore/{DemoDriver,EngineSynth}.h "$TO/Source/CarGame/RaceCore/"
 cp -R Assets "$TO/"
-cp -R Web/{src,test} Web/{bridge,synth}.cpp Web/{build.sh,build.mjs,page.html,package.json,package-lock.json} "$TO/Web/"
+cp -R Web/{src,test} Web/{play.gif,record.cjs} Web/{bridge,synth}.cpp Web/{build.sh,build.mjs,page.html,package.json,package-lock.json} "$TO/Web/"
 printf 'build/\nnode_modules/\n.DS_Store\n' > "$TO/.gitignore"
-printf '*.sh text eol=lf\n*.jpg binary\n*.png binary\n*.glb binary\n' > "$TO/.gitattributes"
+printf '*.sh text eol=lf\n*.gif binary\n*.jpg binary\n*.png binary\n*.glb binary\n' > "$TO/.gitattributes"
 
 # Nothing personal goes out.
 if grep -rInE --exclude=index.html --exclude=package-lock.json '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}|/Users/|/home/|claude\.ai|ghp_|BEGIN [A-Z ]*PRIVATE KEY' "$TO" --exclude-dir=.git ||
