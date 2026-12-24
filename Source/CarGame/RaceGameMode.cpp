@@ -57,12 +57,8 @@ void ARaceGameMode::BeginPlay()
 	Super::BeginPlay();
 	UWorld* World = GetWorld();
 
-	const ARaceCourse* Course = nullptr;
-	for (TActorIterator<ARaceCourse> It(World); It; ++It)
-	{
-		Course = *It;
-		break;
-	}
+	TActorIterator<ARaceCourse> CourseIt(World);
+	const ARaceCourse* Course = CourseIt ? *CourseIt : nullptr;
 
 	std::vector<racecore::ControlPoint> Points;
 	if (Course)
