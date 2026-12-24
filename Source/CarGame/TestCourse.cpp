@@ -2,53 +2,18 @@
 
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
+#include "Engine/StaticMesh.h"
+#include "GeneratedAssets.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "ProceduralMeshComponent.h"
+#include "RaceCore/CourseMesh.h"
 #include "RaceCore/TrackModel.h"
 #include "RaceUnits.h"
 #include "UObject/ConstructorHelpers.h"
-
-namespace
-{
-struct FQuadMesh
-{
-	TArray<FVector> Vertices;
-	TArray<FVector> Normals;
-	TArray<int32> Triangles;
-
-	// Corners go around the quad; Facing picks which side is visible.
-	void Quad(const FVector& A, const FVector& B, const FVector& C, const FVector& D, const FVector& Facing)
-	{
-		FVector Normal = FVector::CrossProduct(C - A, D - B).GetSafeNormal();
-		const bool bFlip = FVector::DotProduct(Normal, Facing) < 0.0;
-		if (bFlip) { Normal = -Normal; }
-		const int32 First = Vertices.Num();
-		Vertices.Append({ A, B, C, D });
-		for (int32 I = 0; I < 4; ++I) { Normals.Add(Normal); }
-		// Unreal's front faces wind against the right-handed cross product.
-		if (bFlip) { Triangles.Append({ First, First + 1, First + 2, First, First + 2, First + 3 }); }
-		else { Triangles.Append({ First, First + 2, First + 1, First, First + 3, First + 2 }); }
-	}
-
-	void Box(const FVector& Base, double Yaw, const FVector& Size)
-	{
-		const FVector F(FMath::Cos(Yaw) * Size.X * 0.5, FMath::Sin(Yaw) * Size.X * 0.5, 0.0);
-		const FVector R(-FMath::Sin(Yaw) * Size.Y * 0.5, FMath::Cos(Yaw) * Size.Y * 0.5, 0.0);
-		const FVector U(0.0, 0.0, Size.Z);
-		const FVector P[4] = { Base + F + R, Base + F - R, Base - F - R, Base - F + R };
-		Quad(P[0] + U, P[1] + U, P[2] + U, P[3] + U, FVector::UpVector);
-		for (int32 I = 0; I < 4; ++I)
-		{
-			const FVector& Q0 = P[I];
-			const FVector& Q1 = P[(I + 1) % 4];
-			Quad(Q0, Q1, Q1 + U, Q0 + U, (Q0 + Q1) * 0.5 - Base);
-		}
-	}
-};
-}
 
 ATestCourse::ATestCourse()
 {
@@ -56,23 +21,33 @@ ATestCourse::ATestCourse()
 	SetRootComponent(Mesh);
 	Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
+	Backdrop = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("Backdrop"));
+	Backdrop->SetupAttachment(Mesh);
+	Backdrop->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Backdrop->SetCastShadow(false);
+
+	Rocks = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Rocks"));
+	Rocks->SetupAttachment(Mesh);
+	Rocks->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
 	UDirectionalLightComponent* Sun = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Sun"));
 	Sun->SetupAttachment(Mesh);
 	Sun->SetMobility(EComponentMobility::Movable);
-	Sun->SetRelativeRotation(FRotator(-38.0, 50.0, 0.0));
+	// Lines up with the sun in the sky picture.
+	Sun->SetRelativeRotation(FRotator(-racecore::CourseMesh::SunElevationDeg, racecore::CourseMesh::SunAzimuthDeg - 180.0, 0.0));
 	Sun->Intensity = 8.0f;
 	Sun->bAtmosphereSunLight = true;
 	Sun->DynamicShadowDistanceMovableLight = 15000.0f;
 
-	USkyAtmosphereComponent* Sky = CreateDefaultSubobject<USkyAtmosphereComponent>(TEXT("Sky"));
-	Sky->SetupAttachment(Mesh);
+	Atmosphere = CreateDefaultSubobject<USkyAtmosphereComponent>(TEXT("Sky"));
+	Atmosphere->SetupAttachment(Mesh);
 
 	USkyLightComponent* SkyLight = CreateDefaultSubobject<USkyLightComponent>(TEXT("SkyLight"));
 	SkyLight->SetupAttachment(Mesh);
 	SkyLight->SetMobility(EComponentMobility::Movable);
 	SkyLight->bRealTimeCapture = true;
 
-	UExponentialHeightFogComponent* Fog = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("Fog"));
+	Fog = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("Fog"));
 	Fog->SetupAttachment(Mesh);
 	Fog->FogDensity = 0.004f;
 
@@ -83,103 +58,78 @@ ATestCourse::ATestCourse()
 
 void ATestCourse::Build(const racecore::TrackModel& Track)
 {
-	using RaceUnits::FrameLocation;
-	FQuadMesh Road, White, Red, Wall, Verge, Ground, Sea, Pole;
-	const FVector Up = FVector::UpVector;
+	using racecore::Surface;
+	const racecore::CourseMesh Course = racecore::CourseMesh::Build(Track);
 
-	const std::vector<racecore::TrackSample>& Samples = Track.Samples();
-	const int32 Count = static_cast<int32>(Samples.size());
-	for (int32 I = 0; I < Count; ++I)
+	int32 MeshSections = 0, BackdropSections = 0;
+	auto Add = [this, &Course](UProceduralMeshComponent* Target, int32& Section, Surface Which, UMaterialInterface* Material)
 	{
-		const racecore::TrackSample& A = Samples[I];
-		const racecore::TrackSample& B = Samples[(I + 1) % Count];
-		// A ribbon between two lateral / height profiles along this segment.
-		auto Ribbon = [&A, &B](FQuadMesh& Out, double LatA0, double LatB0, double H0, double LatA1, double LatB1, double H1, const FVector& Facing)
+		const racecore::MeshPart& Part = Course.Part(Which);
+		TArray<FVector> Vertices, Normals;
+		TArray<FVector2D> Uvs;
+		TArray<FColor> Colors;
+		TArray<FProcMeshTangent> Tangents;
+		TArray<int32> Triangles;
+		const int32 Count = static_cast<int32>(Part.Vertices.size());
+		Vertices.Reserve(Count);
+		Normals.Reserve(Count);
+		Uvs.Reserve(Count);
+		Colors.Reserve(Count);
+		Tangents.Reserve(Count);
+		for (const racecore::MeshVertex& V : Part.Vertices)
 		{
-			Out.Quad(FrameLocation(A, LatA0, H0), FrameLocation(B, LatB0, H0), FrameLocation(B, LatB1, H1), FrameLocation(A, LatA1, H1), Facing);
-		};
-		const double Wa = A.HalfWidth, Wb = B.HalfWidth;
-		Ribbon(Road, -Wa - 0.5, -Wb - 0.5, 0.0, Wa + 0.5, Wb + 0.5, 0.0, Up);
-		if (I % 4 < 2) { Ribbon(White, -0.1, -0.1, 0.03, 0.1, 0.1, 0.03, Up); }
-
-		const FVector RightDir(-FMath::Sin(A.Yaw), FMath::Cos(A.Yaw), 0.0);
-		const bool bCorner = FMath::Abs(A.Curvature) > 1.0 / 220.0;
-		for (const double Side : { -1.0, 1.0 })
-		{
-			const double Sa = Side * Wa, Sb = Side * Wb;
-			Ribbon(White, Sa - Side * 0.6, Sb - Side * 0.6, 0.03, Sa - Side * 0.4, Sb - Side * 0.4, 0.03, Up);
-			// Red and white barriers mark the corners.
-			FQuadMesh& Barrier = bCorner ? ((I / 2) % 2 == 0 ? Red : White) : Wall;
-			Ribbon(Barrier, Sa, Sb, 0.0, Sa, Sb, 0.9, RightDir * -Side);
-			Ribbon(Barrier, Sa, Sb, 0.9, Sa + Side * 0.4, Sb + Side * 0.4, 0.9, Up);
-			Ribbon(Barrier, Sa + Side * 0.4, Sb + Side * 0.4, 0.9, Sa + Side * 0.4, Sb + Side * 0.4, -0.5, RightDir * Side);
-			Ribbon(Verge, Sa + Side * 0.4, Sb + Side * 0.4, 0.0, Sa + Side * 12.0, Sb + Side * 12.0, -6.0, Up);
-			if (I % 10 == 0) // regular posts give a sense of speed
-			{
-				Pole.Box(FrameLocation(A, Sa + Side * 1.2, -1.0), A.Yaw, FVector(20, 20, 750));
-				White.Box(FrameLocation(A, Sa + Side * 0.2, 6.4), A.Yaw, FVector(30, 220, 15));
-			}
+			Vertices.Add(FVector(V.X, V.Y, V.Z) * RaceUnits::CmPerMetre);
+			Normals.Add(FVector(V.Nx, V.Ny, V.Nz));
+			Uvs.Add(FVector2D(V.U, V.V));
+			Colors.Add(FColor(static_cast<uint8>(V.Rock * 255.0f), static_cast<uint8>(V.Sand * 255.0f), 0));
+			Tangents.Add(FProcMeshTangent(V.Tx, V.Ty, V.Tz));
 		}
-	}
-
-	// Start line and gantry.
-	const racecore::TrackSample Start = Track.At(0.0);
-	const racecore::TrackSample StartEnd = Track.At(1.2);
-	const int32 Squares = 18;
-	for (int32 I = 0; I < Squares; I += 2)
+		Triangles.Reserve(static_cast<int32>(Part.Triangles.size()));
+		for (const int32 Index : Part.Triangles) { Triangles.Add(Index); }
+		Target->CreateMeshSection(Section, Vertices, Triangles, Normals, Uvs, Colors, Tangents, false);
+		Target->SetMaterial(Section++, Material);
+	};
+	auto Plain = [this](const FLinearColor& Color) -> UMaterialInterface*
 	{
-		const double L0 = Start.HalfWidth * (2.0 * I / Squares - 1.0);
-		const double L1 = Start.HalfWidth * (2.0 * (I + 1) / Squares - 1.0);
-		White.Quad(FrameLocation(Start, L0, 0.04), FrameLocation(StartEnd, L0, 0.04),
-			FrameLocation(StartEnd, L1, 0.04), FrameLocation(Start, L1, 0.04), Up);
-	}
-	for (const double Side : { -1.0, 1.0 })
-	{
-		Pole.Box(FrameLocation(Start, Side * (Start.HalfWidth + 0.8), 0.0), Start.Yaw, FVector(60, 60, 700));
-	}
-	Red.Box(FrameLocation(Start, 0.0, 6.0), Start.Yaw, FVector(80, (Start.HalfWidth + 1.0) * 200.0, 140));
-
-	// Landscape grid around the course.
-	FBox2D Bounds(ForceInit);
-	for (const racecore::TrackSample& P : Samples) { Bounds += FVector2D(P.X, P.Y); }
-	const double Cell = 20.0, Margin = 320.0;
-	const int32 X0 = FMath::FloorToInt32((Bounds.Min.X - Margin) / Cell), X1 = FMath::CeilToInt32((Bounds.Max.X + Margin) / Cell);
-	const int32 Y0 = FMath::FloorToInt32((Bounds.Min.Y - Margin) / Cell), Y1 = FMath::CeilToInt32((Bounds.Max.Y + Margin) / Cell);
-	const int32 Stride = X1 - X0 + 1;
-	TArray<FVector> Grid;
-	for (int32 Y = Y0; Y <= Y1; ++Y)
-	{
-		for (int32 X = X0; X <= X1; ++X)
-		{
-			Grid.Add(FVector(X * Cell, Y * Cell, Track.TerrainHeight(X * Cell, Y * Cell)) * RaceUnits::CmPerMetre);
-		}
-	}
-	for (int32 Y = 0; Y < Y1 - Y0; ++Y)
-	{
-		for (int32 X = 0; X < X1 - X0; ++X)
-		{
-			const int32 K = Y * Stride + X;
-			Ground.Quad(Grid[K], Grid[K + 1], Grid[K + Stride + 1], Grid[K + Stride], Up);
-		}
-	}
-	const double Far = 600000.0;
-	Sea.Quad(FVector(-Far, -Far, -200), FVector(Far, -Far, -200), FVector(Far, Far, -200), FVector(-Far, Far, -200), Up);
-
-	int32 Section = 0;
-	auto Commit = [this, &Section](const FQuadMesh& Part, const FLinearColor& Color)
-	{
-		Mesh->CreateMeshSection(Section, Part.Vertices, Part.Triangles, Part.Normals,
-			TArray<FVector2D>(), TArray<FColor>(), TArray<FProcMeshTangent>(), false);
 		UMaterialInstanceDynamic* Material = UMaterialInstanceDynamic::Create(BaseMaterial, this);
 		Material->SetVectorParameterValue(TEXT("Color"), Color);
-		Mesh->SetMaterial(Section++, Material);
+		return Material;
 	};
-	Commit(Road, FLinearColor(0.045f, 0.045f, 0.05f));
-	Commit(White, FLinearColor(0.8f, 0.8f, 0.8f));
-	Commit(Red, FLinearColor(0.65f, 0.03f, 0.02f));
-	Commit(Wall, FLinearColor(0.35f, 0.37f, 0.4f));
-	Commit(Verge, FLinearColor(0.12f, 0.2f, 0.05f));
-	Commit(Ground, FLinearColor(0.08f, 0.17f, 0.04f));
-	Commit(Sea, FLinearColor(0.01f, 0.09f, 0.18f));
-	Commit(Pole, FLinearColor(0.2f, 0.21f, 0.23f));
+	auto Finished = [](const TCHAR* Name) { return GeneratedAssets::Load<UMaterialInterface>(TEXT("Materials"), Name); };
+	auto FinishedOr = [&Plain, &Finished](const TCHAR* Name, const FLinearColor& Color)
+	{
+		UMaterialInterface* Material = Finished(Name);
+		return Material ? Material : Plain(Color);
+	};
+
+	Add(Mesh, MeshSections, Surface::Road, FinishedOr(TEXT("M_Road"), FLinearColor(0.045f, 0.045f, 0.05f)));
+	Add(Mesh, MeshSections, Surface::White, Plain(FLinearColor(0.8f, 0.8f, 0.8f)));
+	Add(Mesh, MeshSections, Surface::Red, Plain(FLinearColor(0.65f, 0.03f, 0.02f)));
+	Add(Mesh, MeshSections, Surface::Concrete, FinishedOr(TEXT("M_Concrete"), FLinearColor(0.35f, 0.37f, 0.4f)));
+	Add(Mesh, MeshSections, Surface::Pole, Plain(FLinearColor(0.2f, 0.21f, 0.23f)));
+	Add(Mesh, MeshSections, Surface::Ground, FinishedOr(TEXT("M_Ground"), FLinearColor(0.08f, 0.17f, 0.04f)));
+	Add(Mesh, MeshSections, Surface::FacadeA, FinishedOr(TEXT("M_FacadeA"), FLinearColor(0.7f, 0.7f, 0.66f)));
+	Add(Mesh, MeshSections, Surface::FacadeB, FinishedOr(TEXT("M_FacadeB"), FLinearColor(0.6f, 0.42f, 0.3f)));
+	Add(Backdrop, BackdropSections, Surface::Sea, FinishedOr(TEXT("M_Sea"), FLinearColor(0.01f, 0.09f, 0.18f)));
+
+	// These only make sense with their pictures.
+	if (UMaterialInterface* Foliage = Finished(TEXT("M_Foliage"))) { Add(Mesh, MeshSections, Surface::Foliage, Foliage); }
+	if (UMaterialInterface* Sky = Finished(TEXT("M_Sky")))
+	{
+		Add(Backdrop, BackdropSections, Surface::Sky, Sky);
+		Atmosphere->SetVisibility(false);
+		// Fade into the picture's horizon, but leave the dome itself clear.
+		Fog->SetFogInscatteringColor(FLinearColor(0.66f, 0.68f, 0.82f));
+		Fog->SetFogCutoffDistance(static_cast<float>(racecore::CourseMesh::SkyRadius * 0.9 * RaceUnits::CmPerMetre));
+	}
+	if (UStaticMesh* Rock = GeneratedAssets::Load<UStaticMesh>(TEXT("Meshes/SM_Rock"), TEXT("SM_Rock")))
+	{
+		Rocks->SetStaticMesh(Rock);
+		for (const racecore::RockPlacement& R : Course.Rocks)
+		{
+			// The mesh is one metre long.
+			Rocks->AddInstance(FTransform(FRotator(0.0, FMath::RadiansToDegrees(R.Yaw), 0.0),
+				FVector(R.X, R.Y, R.Z) * RaceUnits::CmPerMetre, FVector(R.Size)));
+		}
+	}
 }

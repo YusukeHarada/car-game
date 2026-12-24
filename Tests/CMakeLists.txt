@@ -6,7 +6,7 @@ if(NOT CMAKE_BUILD_TYPE)
 endif()
 set(CORE ${CMAKE_CURRENT_SOURCE_DIR}/../Source/CarGame/RaceCore)
 add_executable(race_core_tests race_core_tests.cpp
-  ${CORE}/TrackModel.cpp ${CORE}/CarSim.cpp ${CORE}/RaceSim.cpp)
+  ${CORE}/TrackModel.cpp ${CORE}/CourseMesh.cpp ${CORE}/CarSim.cpp ${CORE}/RaceSim.cpp)
 target_include_directories(race_core_tests PRIVATE ${CORE})
 target_compile_options(race_core_tests PRIVATE -Wall -Wextra -Wshadow -Werror)
 enable_testing()

@@ -74,7 +74,7 @@ void ARaceHUD::DrawMap(const racecore::RaceSim& Sim, const racecore::TrackModel&
 		const racecore::CarState& Car = Sim.Racers()[I].Car;
 		const FVector2D P = ToScreen(Car.X, Car.Y);
 		const float Dot = (bPlayer ? 14.0f : 8.0f) * Unit;
-		DrawRect(bPlayer ? HudRed : HudYellow, P.X - Dot * 0.5f, P.Y - Dot * 0.5f, Dot, Dot);
+		DrawRect(bPlayer ? HudYellow : HudWhite, P.X - Dot * 0.5f, P.Y - Dot * 0.5f, Dot, Dot);
 	}
 }
 

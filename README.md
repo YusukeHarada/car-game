@@ -2,7 +2,7 @@
 
 ドリフトとニトロが主役の、アーケード風レーシングゲームです。Unreal Engine 5.6以降のC++プロジェクトで、1コース・3周・12台のレースを遊べます。
 
-車やコースの素材がなくても、内蔵のテストコースと仮の車で走れます。まずこの状態で動作を確認し、その後に手持ちのアセットを組み込んでください。
+車3種類と海沿いのコースの素材が入っています。UEで最初に開いたときに自動で組み込まれるので、素材を探したり買ったりする必要はありません。出典は [Assets/CREDITS.md](Assets/CREDITS.md) にあります。
 
 ## 操作
 
@@ -23,7 +23,12 @@
 2. Xcodeを入れて一度起動し、追加コンポーネントを導入します。UEの版によって対応するXcodeが違うので、先に[Epicの対応表](https://dev.epicgames.com/documentation/en-us/unreal-engine/macos-development-requirements-for-unreal-engine)を確認してください（UE 5.8頃は26.0以上で、26.4は非対応）。
 3. UEが5.6以外なら、`CarGame.uproject` をテキストエディタで開き、`"EngineAssociation": "5.6"` を手元の版（例: `"5.7"`）に書き換えます。
 4. `CarGame.uproject` を開きます。モジュールを再ビルドするか聞かれたら「Yes」を選びます。
-5. エディタが開いたら再生ボタン（Play）を押し、ゲーム画面を一度クリックしてからEnterを押します。
+5. 初回だけ「車と景色を準備しています」と出ます。「準備ができました」と表示されるまで待ちます。
+6. 再生ボタン（Play）を押し、ゲーム画面を一度クリックしてからEnterを押します。
+
+質感の計算（シェーダーのコンパイル）が終わるまでは、画面の一部が灰色や黒に見えることがあります。
+
+車が箱のままのときや、準備に失敗したと出たときは、エディタのOutput Logの入力欄を「Python」に切り替え、`import carassets; carassets.prepare()` と入力してください。
 
 ビルドに失敗したときは、Finderで `CarGame.uproject` を右クリックしてXcodeプロジェクトを生成し、Xcodeでビルドすると詳しいエラーを見られます。`Saved/Logs/` のログも手がかりになります。
 
@@ -78,8 +83,10 @@ Naniteを前提に作られたコースは、Naniteを切ると粗い代替メ�
 
 ## 構成とテスト
 
-- `Source/CarGame/RaceCore/`: 挙動、AI、レース規則。UEに依存しない標準C++
+- `Source/CarGame/RaceCore/`: 挙動、AI、レース規則、内蔵コースの形と景色の配置。UEに依存しない標準C++
 - `Source/CarGame/`: 入力、カメラ、表示、HUD、音
+- `Assets/`: 車と景色の元データ
+- `Content/Python/`: 元データをUE用に変換するスクリプト。結果は `Content/Generated/`（Gitの対象外）に入ります
 - `Tests/`: RaceCoreのテスト。UEなしで動きます（CMakeが必要）
 
 ```sh

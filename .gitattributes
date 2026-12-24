@@ -1,3 +1,7 @@
 * text=auto
 *.uasset filter=lfs diff=lfs merge=lfs -text
 *.umap filter=lfs diff=lfs merge=lfs -text
+# Small enough for plain Git, so a ZIP download also works.
+*.glb binary
+*.jpg binary
+*.png binary

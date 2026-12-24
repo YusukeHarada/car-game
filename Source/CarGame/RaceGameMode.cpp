@@ -7,6 +7,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
+#include "GeneratedAssets.h"
 #include "RaceCourse.h"
 #include "RaceHUD.h"
 #include "RacePawn.h"
@@ -98,18 +99,32 @@ void ARaceGameMode::BeginPlay()
 	}
 	Sim = MakeUnique<racecore::RaceSim>(*Track, Ground.Get(), Laps);
 
+	// Cars prepared by Content/Python/carassets.py; null means simple shapes.
+	const UCarVisualData* Coupe = GeneratedAssets::Load<UCarVisualData>(TEXT("Cars"), TEXT("DA_Coupe"));
+	const UCarVisualData* const Rivals[] = {
+		GeneratedAssets::Load<UCarVisualData>(TEXT("Cars"), TEXT("DA_Racer")),
+		GeneratedAssets::Load<UCarVisualData>(TEXT("Cars"), TEXT("DA_Hyper")),
+		Coupe };
+	// Yellow is reserved for the player.
+	const FLinearColor PlayerTint(0.9f, 0.52f, 0.0f);
+	const FLinearColor RivalTints[] = {
+		FLinearColor(0.01f, 0.08f, 0.5f), FLinearColor(0.5f, 0.01f, 0.01f), FLinearColor(0.7f, 0.7f, 0.72f),
+		FLinearColor(0.02f, 0.3f, 0.08f), FLinearColor(0.02f, 0.25f, 0.35f), FLinearColor(0.02f, 0.02f, 0.025f),
+		FLinearColor(0.2f, 0.03f, 0.4f), FLinearColor(0.7f, 0.7f, 0.72f), FLinearColor(0.45f, 0.01f, 0.05f),
+		FLinearColor(0.6f, 0.1f, 0.0f), FLinearColor(0.02f, 0.05f, 0.15f) };
+	static_assert(UE_ARRAY_COUNT(RivalTints) == racecore::RaceSim::NumRacers - 1, "One tint per rival");
+	static_assert(racecore::RaceSim::PlayerIndex == racecore::RaceSim::NumRacers - 1, "The player comes last");
+
 	for (int32 I = 0; I < racecore::RaceSim::NumRacers; ++I)
 	{
 		const bool bPlayer = I == racecore::RaceSim::PlayerIndex;
-		const UCarVisualData* Visual = nullptr;
+		const UCarVisualData* Visual = bPlayer ? Coupe : Rivals[I % UE_ARRAY_COUNT(Rivals)];
 		if (Course)
 		{
-			Visual = Course->PlayerCar;
+			if (Course->PlayerCar) { Visual = Course->PlayerCar; }
 			if (!bPlayer && Course->RivalCars.Num() > 0) { Visual = Course->RivalCars[I % Course->RivalCars.Num()]; }
 		}
-		// Red is reserved for the player.
-		const FLinearColor Tint = bPlayer ? FLinearColor(0.8f, 0.02f, 0.02f)
-			: FLinearColor::MakeFromHSV8(static_cast<uint8>(25 + I * 19), 200, 200);
+		const FLinearColor Tint = bPlayer ? PlayerTint : RivalTints[I];
 		ACarActor* Car = World->SpawnActor<ACarActor>();
 		Car->Setup(Visual, Tint);
 		Car->Show(Sim->Racers()[I].Car, 0.0f);

@@ -16,5 +16,9 @@ Saved/
 # Purchased assets usually may not be redistributed: keep them local.
 /Content/ThirdParty/
 
+# Made from Assets/ the first time the editor opens the project
+/Content/Generated/
+__pycache__/
+
 # Test build
 /build/

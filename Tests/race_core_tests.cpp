@@ -1,4 +1,5 @@
 // Runs without Unreal: cmake -S Tests -B build && cmake --build build && ctest --test-dir build
+#include "CourseMesh.h"
 #include "EngineSynth.h"
 #include "RaceSim.h"
 
@@ -297,11 +298,56 @@ static void TestSynth()
 	EXPECT(Peak > 0.1f && Peak < 0.9f);
 }
 
+static void TestCourseMesh(const TrackModel& T)
+{
+	const CourseMesh M = CourseMesh::Build(T);
+	size_t Total = 0;
+	auto Clearance = [&T](double X, double Y)
+	{
+		double Best = 1e9;
+		for (const TrackSample& P : T.Samples()) { Best = std::min(Best, std::hypot(P.X - X, P.Y - Y) - P.HalfWidth); }
+		return Best;
+	};
+	for (int S = 0; S < static_cast<int>(Surface::Count); ++S)
+	{
+		const MeshPart& Part = M.Parts[S];
+		EXPECT(!Part.Triangles.empty() && Part.Triangles.size() % 3 == 0);
+		Total += Part.Triangles.size() / 3;
+		for (const MeshVertex& V : Part.Vertices)
+		{
+			EXPECT(std::fabs(std::sqrt(V.Nx * V.Nx + V.Ny * V.Ny + V.Nz * V.Nz) - 1) < 1e-3);
+			EXPECT(std::fabs(std::sqrt(V.Tx * V.Tx + V.Ty * V.Ty + V.Tz * V.Tz) - 1) < 1e-3);
+			EXPECT(std::isfinite(V.U) && std::isfinite(V.V) && V.Rock >= 0 && V.Rock <= 1 && V.Sand >= 0 && V.Sand <= 1);
+		}
+		int Backwards = 0;
+		for (size_t I = 0; I < Part.Triangles.size(); I += 3)
+		{
+			for (int K = 0; K < 3; ++K) { EXPECT(Part.Triangles[I + K] >= 0 && Part.Triangles[I + K] < static_cast<int>(Part.Vertices.size())); }
+			const MeshVertex& A = Part.Vertices[Part.Triangles[I]];
+			const MeshVertex& B = Part.Vertices[Part.Triangles[I + 1]];
+			const MeshVertex& C = Part.Vertices[Part.Triangles[I + 2]];
+			const double Ux = B.X - A.X, Uy = B.Y - A.Y, Uz = B.Z - A.Z, Vx = C.X - A.X, Vy = C.Y - A.Y, Vz = C.Z - A.Z;
+			// Unreal's visible side is opposite to the numeric cross product.
+			if ((Uy * Vz - Uz * Vy) * A.Nx + (Uz * Vx - Ux * Vz) * A.Ny + (Ux * Vy - Uy * Vx) * A.Nz > 1e-4) { ++Backwards; }
+		}
+		EXPECT(Backwards == 0);
+	}
+	for (const Surface S : { Surface::Foliage, Surface::FacadeA, Surface::FacadeB })
+	{
+		for (const MeshVertex& V : M.Part(S).Vertices) { EXPECT(Clearance(V.X, V.Y) > 4.0); }
+	}
+	for (const RockPlacement& R : M.Rocks) { EXPECT(Clearance(R.X, R.Y) - R.Size > 4.0); }
+	std::printf("course mesh: %zu triangles, %zu trees, %zu rocks\n", Total, M.Part(Surface::Foliage).Triangles.size() / 24, M.Rocks.size());
+	EXPECT(Total < 150000);
+	EXPECT(M.Rocks.size() > 20);
+}
+
 int main()
 {
 	const TrackModel T = TrackModel::MakeTestCourse();
 	TestTrack(T);
 	TestTerrainBelowRoad(T);
+	TestCourseMesh(T);
 	TestDrift();
 	TestNitroAndTopSpeed();
 	TestWalls(T);
