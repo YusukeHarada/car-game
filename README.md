@@ -46,16 +46,6 @@
 
 撮影中はゲームの窓を隠さないでください。1コマずつ止めて撮るので画面の動きは遅く見えますが、完成した動画は普通の速さになります。場面とカメラは `Source/CarGame/RaceCore/TrailerDirector.cpp` の表で変えられます。曲と効果音はこのゲーム用に作ったものです。
 
-## 知り合いに渡す（Mac）
-
-UEを入れなくても遊べるアプリを作り、ZIPにまとめます。遊べるのはApple Silicon（M1以降）のMacだけです。15GB以上の空き容量が要ります。
-
-1. `Tools/Release/make_mac_app.sh` を実行します。
-2. `Saved/Release/Coastline Drift/` のアプリを起動し、自分のMacで遊べることを確かめます。
-3. `Saved/Release/CoastlineDrift-Mac.zip` を、Dropboxなどで送ります。
-
-Appleの確認（公証）を受けていないので、受け取った人のMacでは最初に警告が出ます。開き方は、ZIPに入る [はじめにお読みください.txt](Tools/Release/はじめにお読みください.txt) に書いてあります。`Content/ThirdParty/` に入れた市販アセットを使っている場合は、アプリに含めて配ってよいか、先に規約を確かめてください。
-
 ## ブラウザ版を作る（MacでもWindowsでも遊べる）
 
 UEを使わずに、同じレースをブラウザで動かす版です。車の動き、ライバル、コース、エンジン音の計算は `RaceCore` をそのまま変換して使い、画面だけを `Web/src/` で描きます。UE版より光や影の質は落ちます。
@@ -63,7 +53,7 @@ UEを使わずに、同じレースをブラウザで動かす版です。車の
 - `Web/build.sh`: `build/web/index.html` を作ります。この1ファイルだけで遊べます。[Emscripten](https://emscripten.org/) とNode.jsが要ります。
 - `Web/test/check.sh`: 元のC++と同じレースになるか、開いて遊べるかを検査します。
 - `Web/record.cjs`: 公開用READMEに載せるGIF（`Web/play.gif`）を撮り直します。
-- `Web/publish.sh 出力先`: 公開用リポジトリに入れる一式を書き出します。直すときは、公開用ではなくこちらを直してください。
+- `Web/publish.sh 出力先`: 公開用リポジトリ（[coastline-drift](https://github.com/YusukeHarada/coastline-drift)）に入れる一式を書き出します。直すときは、公開用ではなくこちらを直してください。
 
 ## 手持ちのコースを使う
 
