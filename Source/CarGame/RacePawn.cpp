@@ -4,6 +4,7 @@
 #include "EngineSoundComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
+#include "RaceCore/TrailerDirector.h"
 #include "RaceUnits.h"
 
 ARacePawn::ARacePawn()
@@ -51,6 +52,13 @@ bool ARacePawn::WasRestartPressed() const
 {
 	const APlayerController* PC = Controls();
 	return PC && (PC->WasInputKeyJustPressed(EKeys::R) || PC->WasInputKeyJustPressed(EKeys::Gamepad_Special_Left));
+}
+
+void ARacePawn::SetView(const racecore::CameraPose& Pose)
+{
+	SetActorLocationAndRotation(FVector(Pose.X, Pose.Y, Pose.Z) * RaceUnits::CmPerMetre,
+		FRotator(FMath::RadiansToDegrees(Pose.Pitch), FMath::RadiansToDegrees(Pose.Yaw), 0.0));
+	Camera->SetFieldOfView(static_cast<float>(Pose.Fov));
 }
 
 void ARacePawn::UpdateView(const racecore::RaceSim& Sim, const racecore::TrackModel& Track, float DeltaSeconds)

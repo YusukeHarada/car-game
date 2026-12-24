@@ -37,6 +37,15 @@
 - エディタのログ: `~/Library/Logs/Unreal Engine/CarGameEditor/CarGame.log`
 - ビルドのログ: `~/Library/Logs/Unreal Engine/LocalBuildLogs/`
 
+## トレイラーを撮る
+
+実際のゲーム画面から、約30秒の動画（1920×1080、音つき）を作ります。運転もカメラも自動です。[ffmpeg](https://ffmpeg.org/)（`brew install ffmpeg`）と、15GB以上の空き容量が要ります。
+
+1. `Tools/Trailer/make_trailer.sh preview` で、場面ごとに1枚ずつ試し撮りします。`Saved/Trailer/preview.jpg` に一覧ができます。
+2. `Tools/Trailer/make_trailer.sh` で本番を撮ります。`Saved/Trailer/coastline-drift-trailer.mp4` が完成品です。
+
+撮影中はゲームの窓を隠さないでください。1コマずつ止めて撮るので画面の動きは遅く見えますが、完成した動画は普通の速さになります。場面とカメラは `Source/CarGame/RaceCore/TrailerDirector.cpp` の表で変えられます。曲と効果音はこのゲーム用に作ったものです。
+
 ## 手持ちのコースを使う
 
 1. アセットを `Content/ThirdParty/` に入れます。このフォルダーはGitの対象外です。市販アセットは再配布できないことが多いので、公開リポジトリには含めないでください。

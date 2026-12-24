@@ -126,6 +126,12 @@ void ARaceGameMode::BeginPlay()
 		Car->Show(Sim->Racers()[I].Car, 0.0f);
 		Cars.Add(Car);
 	}
+	if (FTrailerRecorder::IsRequested()) { Trailer = MakeUnique<FTrailerRecorder>(World, *Sim, *Track); }
+}
+
+void ARaceGameMode::ShowCars(float DeltaSeconds)
+{
+	for (int32 I = 0; I < Cars.Num(); ++I) { Cars[I]->Show(Sim->Racers()[I].Car, DeltaSeconds); }
 }
 
 void ARaceGameMode::Tick(float DeltaSeconds)
@@ -135,6 +141,16 @@ void ARaceGameMode::Tick(float DeltaSeconds)
 
 	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
 	ARacePawn* Pawn = PC ? Cast<ARacePawn>(PC->GetPawn()) : nullptr;
+	if (Trailer)
+	{
+		const float Passed = Trailer->Tick();
+		ShowCars(Passed);
+		if (!Pawn) { return; }
+		if (Trailer->GetDirector().UsesGameView()) { Pawn->UpdateView(*Sim, *Track, Passed); }
+		else { Pawn->SetView(Trailer->GetDirector().Camera()); }
+		return;
+	}
+
 	racecore::CarInput Input;
 	if (Pawn)
 	{
@@ -145,6 +161,6 @@ void ARaceGameMode::Tick(float DeltaSeconds)
 	}
 	Sim->Advance(DeltaSeconds, Input);
 
-	for (int32 I = 0; I < Cars.Num(); ++I) { Cars[I]->Show(Sim->Racers()[I].Car, DeltaSeconds); }
+	ShowCars(DeltaSeconds);
 	if (Pawn) { Pawn->UpdateView(*Sim, *Track, DeltaSeconds); }
 }

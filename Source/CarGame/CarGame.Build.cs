@@ -8,7 +8,7 @@ public class CarGame : ModuleRules
 		PublicIncludePaths.Add(ModuleDirectory);
 		PublicDependencyModuleNames.AddRange(new string[]
 		{
-			"Core", "CoreUObject", "Engine", "InputCore", "AudioMixer", "ProceduralMeshComponent"
+			"Core", "CoreUObject", "Engine", "InputCore", "AudioMixer", "ProceduralMeshComponent", "ImageCore"
 		});
 	}
 }
