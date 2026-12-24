@@ -1,0 +1,20 @@
+# Unreal Engine
+Binaries/
+Build/
+DerivedDataCache/
+Intermediate/
+Saved/
+*.xcworkspace
+*.xcodeproj
+*.sln
+.vs/
+.vscode/
+.idea/
+.DS_Store
+.AppleDouble
+
+# Purchased assets usually may not be redistributed: keep them local.
+/Content/ThirdParty/
+
+# Test build
+/build/

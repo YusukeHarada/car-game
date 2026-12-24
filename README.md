@@ -1,1 +1,89 @@
-# car-game
+# car-game（仮題: Coastline Drift）
+
+ドリフトとニトロが主役の、アーケード風レーシングゲームです。Unreal Engine 5.6以降のC++プロジェクトで、1コース・3周・12台のレースを遊べます。
+
+車やコースの素材がなくても、内蔵のテストコースと仮の車で走れます。まずこの状態で動作を確認し、その後に手持ちのアセットを組み込んでください。
+
+## 操作
+
+| 操作 | キーボード | ゲームパッド |
+|---|---|---|
+| スタート | Enter | Start / 下ボタン |
+| アクセル / ブレーキ | W / S、↑ / ↓ | 右トリガー / 左トリガー |
+| ハンドル | A / D、← / → | 左スティック、十字キー |
+| ニトロ | Space | 下ボタン |
+| 視点の切り替え | C | 上ボタン |
+| 最初からやり直す | R | Select |
+
+**ドリフトのやり方**: 時速90km以上でハンドルを切りながら、アクセルを一瞬離します（ブレーキを軽く踏んでも入ります）。滑り始めたらアクセルを踏み直し、切り込んで角度を保ちます。逆ハンドルで元に戻ります。滑っている間にニトロが溜まり、1本以上あれば使えます。
+
+## MacBook Airでの準備
+
+1. Epic Games LauncherからUnreal Engineを入れます。
+2. Xcodeを入れて一度起動し、追加コンポーネントを導入します。UEの版によって対応するXcodeが違うので、先に[Epicの対応表](https://dev.epicgames.com/documentation/en-us/unreal-engine/macos-development-requirements-for-unreal-engine)を確認してください（UE 5.8頃は26.0以上で、26.4は非対応）。
+3. UEが5.6以外なら、`CarGame.uproject` をテキストエディタで開き、`"EngineAssociation": "5.6"` を手元の版（例: `"5.7"`）に書き換えます。
+4. `CarGame.uproject` を開きます。モジュールを再ビルドするか聞かれたら「Yes」を選びます。
+5. エディタが開いたら再生ボタン（Play）を押し、ゲーム画面を一度クリックしてからEnterを押します。
+
+ビルドに失敗したときは、Finderで `CarGame.uproject` を右クリックしてXcodeプロジェクトを生成し、Xcodeでビルドすると詳しいエラーを見られます。`Saved/Logs/` のログも手がかりになります。
+
+## 手持ちのコースを使う
+
+1. アセットを `Content/ThirdParty/` に入れます。このフォルダーはGitの対象外です。市販アセットは再配布できないことが多いので、公開リポジトリには含めないでください。
+2. コースのマップを開き、**RaceCourse** をアクター配置パネルで検索して置きます。
+3. スプラインの点を、道路の中央に沿って1周分並べます。点を選んでAltキーを押しながら動かすと、点を増やせます。**最初の点がスタートライン**で、点の順番が走る向きです。
+4. RaceCourseの `Half Width` に、走れる幅の半分をメートルで入れます。場所によって幅が違うときは、その点のScale Yを変えます（1.0が標準）。
+5. World SettingsのGameMode Overrideは「None」にします。ほかのGameModeが入っていると、このゲームが始まりません。
+6. Playを押します。
+
+| RaceCourseの項目 | 内容 |
+|---|---|
+| Start Offset | スタート位置をずらす距離（m） |
+| Reverse Direction | 逆回りにする |
+| Laps | 周回数 |
+| Player Car / Rival Cars | 使う車（次の節で作るもの） |
+
+- スプラインの高さは大まかでかまいません。路面より上に10m、下に2m以内のずれなら、実際の路面に合わせて走ります。
+- 画面下に「No road collision found」と出たら、道路メッシュにコリジョンがないか、スプラインが路面から離れています。
+- スタート地点の後ろに、12台が並ぶ110mほどの道が必要です。
+- 壁は道幅の設定で決まります。マップ側のガードレールより少し内側に合わせてください。
+
+## 手持ちの車を使う
+
+1. コンテンツブラウザで右クリックし、Miscellaneous → Data Asset → **CarVisualData** を作ります。
+2. `Body Mesh` と `Wheel Mesh` を設定します。
+3. `Body Transform` で、車体の正面が+X、原点が車体中央の地面になるように合わせます。
+4. `Wheel Transform` で、車軸がY方向になるように合わせます。
+5. `Wheel Positions` に4輪の中心（cm、左前・右前・左後・右後の順）、`Wheel Radius` に半径を入れます。
+6. RaceCourseの `Player Car` と `Rival Cars` に設定します。
+
+車体の色を変えられるマテリアルなら、そのパラメーター名を `Tint Parameter` に入れると、車ごとに色が変わります。
+
+## 重いとき
+
+設定は `Config/DefaultEngine.ini` にあります。MacBook Air向けに、Lumen、Nanite、Virtual Shadow Mapsを切り、描画解像度70%、上限60fpsにしてあります。
+
+- `r.ScreenPercentage` を60や50に下げる
+- `r.AntiAliasingMethod` を4（TSR）から2（TAA）に変える
+- `t.MaxFPS` を30にする（発熱対策にもなります）
+- ゲーム画面のウィンドウを小さくする
+
+速度は、ゲーム中に`` ` ``キーでコンソールを開き、`stat fps` や `stat unit` で確認できます。
+
+Naniteを前提に作られたコースは、Naniteを切ると粗い代替メッシュで表示されたり、重くなったりします。軽めのアセットをおすすめします。
+
+## 手触りの調整
+
+加速、最高速、ドリフトの曲がりやすさや角度、ニトロの溜まり方は、`Source/CarGame/RaceCore/CarSim.h` の `CarSpec` にまとまっています。ライバルの速さは `RaceSim.cpp` の `Reset` にあります。
+
+## 構成とテスト
+
+- `Source/CarGame/RaceCore/`: 挙動、AI、レース規則。UEに依存しない標準C++
+- `Source/CarGame/`: 入力、カメラ、表示、HUD、音
+- `Tests/`: RaceCoreのテスト。UEなしで動きます（CMakeが必要）
+
+```sh
+cmake -S Tests -B build && cmake --build build && ctest --test-dir build --output-on-failure
+```
+
+`.uasset` と `.umap` はGit LFSで管理します。自作のマップなどをコミットする前に、`git lfs install` を実行してください。
