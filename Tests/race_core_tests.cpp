@@ -1,7 +1,9 @@
 // Runs without Unreal: cmake -S Tests -B build && cmake --build build && ctest --test-dir build
 #include "CourseMesh.h"
+#include "DemoDriver.h"
 #include "EngineSynth.h"
 #include "RaceSim.h"
+#include "TrailerDirector.h"
 
 #include <algorithm>
 #include <cmath>
@@ -237,8 +239,7 @@ static double TestRace(const TrackModel& T, const IGround* Ground, double FrameT
 	return Finish;
 }
 
-// A simple driver that plays the way the game intends: lift to slide into the
-// tight corners, steer through them on the throttle, spend nitro on straights.
+// Playing the way the game intends must pay off.
 static void TestDriftingWins(const TrackModel& T)
 {
 	RaceSim Sim(T, nullptr, 3);
@@ -248,15 +249,7 @@ static void TestDriftingWins(const TrackModel& T)
 	for (int I = 0; I < 60 * 400 && Sim.Phase() != RacePhase::Finished; ++I)
 	{
 		const CarState& C = Sim.Player().Car;
-		const TrackSample Aim = T.At(C.Track.S + 8 + C.Speed * 0.35);
-		CarInput In;
-		In.Steer = Clamp(WrapAngle(std::atan2(Aim.Y - C.Y, Aim.X - C.X) - C.Course) * 6.0, -1, 1);
-		const double Need = C.Speed * C.Speed * std::fabs(Aim.Curvature);
-		In.Throttle = 1;
-		if (C.DriftDir == 0 && Need > 18 && std::fabs(In.Steer) > 0.4) { In.Throttle = 0; }
-		if (Need > 34) { In.Throttle = 0; In.Brake = 0.5; }
-		In.bNitro = std::fabs(Aim.Curvature) < 0.002 && C.DriftDir == 0 && I % 2 == 0;
-		Sim.Advance(1.0 / 60, In);
+		Sim.Advance(1.0 / 60, DriveDemo(T, C));
 		if (C.DriftDir != 0 && LastDir == 0) { ++Drifts; }
 		LastDir = C.DriftDir;
 		DriftTime += C.DriftDir != 0 ? 1.0 / 60 : 0;
@@ -342,6 +335,83 @@ static void TestCourseMesh(const TrackModel& T)
 	EXPECT(M.Rocks.size() > 20);
 }
 
+// True when the straight line from A to B passes through a triangle.
+static bool Blocks(const MeshPart& Part, size_t First, const double (&A)[3], const double (&B)[3])
+{
+	double P[3][3];
+	for (int K = 0; K < 3; ++K)
+	{
+		const MeshVertex& V = Part.Vertices[Part.Triangles[First + K]];
+		P[K][0] = V.X; P[K][1] = V.Y; P[K][2] = V.Z;
+	}
+	double D[3], E[3], F[3], O[3];
+	for (int K = 0; K < 3; ++K) { D[K] = B[K] - A[K]; E[K] = P[1][K] - P[0][K]; F[K] = P[2][K] - P[0][K]; O[K] = A[K] - P[0][K]; }
+	auto Cross = [](const double (&U)[3], const double (&V)[3], double (&Out)[3])
+	{
+		for (int K = 0; K < 3; ++K) { Out[K] = U[(K + 1) % 3] * V[(K + 2) % 3] - U[(K + 2) % 3] * V[(K + 1) % 3]; }
+	};
+	auto Dot = [](const double (&U)[3], const double (&V)[3]) { return U[0] * V[0] + U[1] * V[1] + U[2] * V[2]; };
+	double Pv[3], Qv[3];
+	Cross(D, F, Pv);
+	const double Det = Dot(E, Pv);
+	if (std::fabs(Det) < 1e-9) { return false; }
+	Cross(O, E, Qv);
+	const double U = Dot(O, Pv) / Det, V = Dot(D, Qv) / Det, T = Dot(F, Qv) / Det;
+	return U >= 0 && V >= 0 && U + V <= 1 && T > 0 && T < 1;
+}
+
+static void TestTrailer(const TrackModel& T)
+{
+	RaceSim Sim(T, nullptr, 3);
+	TrailerDirector Film(Sim, T);
+	const CourseMesh Scenery = CourseMesh::Build(T);
+	int Frames = 0, WarmUps = 0, Middles = 0, Hidden = 0, OffScreen = 0;
+	double Nearest = 1e9, Lowest = 1e9, FinishedAt = 0;
+	while (Film.Next())
+	{
+		EXPECT(Frames + WarmUps < 3000);
+		if (Film.IsWarmUp()) { ++WarmUps; continue; }
+		EXPECT(Film.Frame() == Frames);
+		++Frames;
+		Middles += Film.IsMiddleOfShot();
+		const SoundState Sound = Film.Sound();
+		EXPECT(Sound.Rpm >= 0 && Sound.Rpm <= 1 && Sound.Gain >= 0 && Sound.Gain <= 1);
+		if (Sim.Player().bFinished && FinishedAt == 0) { FinishedAt = Film.Frame(); EXPECT(Sim.RankOf(Me) == 1); }
+		if (Film.UsesGameView()) { continue; }
+
+		const CameraPose& C = Film.Camera();
+		EXPECT(std::isfinite(C.X + C.Y + C.Z + C.Yaw + C.Pitch));
+		Lowest = std::min(Lowest, C.Z - T.TerrainHeight(C.X, C.Y));
+		for (const Racer& R : Sim.Racers())
+		{
+			if (C.Z - R.Car.Z > 1.8) { continue; } // passes over the roof
+			Nearest = std::min(Nearest, std::hypot(R.Car.X - C.X, R.Car.Y - C.Y));
+		}
+		if (!Film.FollowsPlayer()) { continue; }
+		const CarState& Car = Sim.Player().Car;
+		const double Bearing = WrapAngle(std::atan2(Car.Y - C.Y, Car.X - C.X) - C.Yaw);
+		if (std::fabs(Bearing) > C.Fov * 0.45 * kPi / 180) { ++OffScreen; }
+		if (Film.Frame() % 6) { continue; }
+		const double Eye[3] = { C.X, C.Y, C.Z }, Roof[3] = { Car.X, Car.Y, Car.Z + 0.9 };
+		bool bHidden = false;
+		for (int S = 0; S < static_cast<int>(Surface::Sky); ++S)
+		{
+			const MeshPart& Part = Scenery.Parts[S];
+			for (size_t I = 0; I < Part.Triangles.size() && !bHidden; I += 3) { bHidden = Blocks(Part, I, Eye, Roof); }
+		}
+		Hidden += bHidden;
+	}
+	std::printf("trailer: %d frames in %d shots, nearest car %.1f m, finish at %.1f s\n", Frames, Film.NumShots(), Nearest, FinishedAt / 30);
+	EXPECT(Frames == TrailerDirector::NumFrames);
+	EXPECT(Middles == Film.NumShots());
+	EXPECT(WarmUps == Film.NumShots() * TrailerDirector::WarmUpFrames);
+	EXPECT(FinishedAt > 0);
+	EXPECT(Nearest > 1.9);
+	EXPECT(Lowest > 0.5);
+	EXPECT(Hidden == 0);
+	EXPECT(OffScreen == 0);
+}
+
 int main()
 {
 	const TrackModel T = TrackModel::MakeTestCourse();
@@ -358,6 +428,7 @@ int main()
 	TestRace(T, &Mesh, 1.0 / 60);
 	TestDriftingWins(T);
 	TestReverseDoesNotCountLap(T);
+	TestTrailer(T);
 	TestSynth();
 	if (Failures) { std::printf("%d FAILURES\n", Failures); return 1; }
 	std::printf("all passed\n");

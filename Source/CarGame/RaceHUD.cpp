@@ -82,7 +82,7 @@ void ARaceHUD::DrawHUD()
 {
 	Super::DrawHUD();
 	const ARaceGameMode* Mode = GetWorld()->GetAuthGameMode<ARaceGameMode>();
-	if (!Canvas || !Mode || !Mode->GetSim()) { return; }
+	if (!Canvas || !Mode || !Mode->GetSim() || !Mode->ShowsHud()) { return; }
 	const racecore::RaceSim& Sim = *Mode->GetSim();
 	const racecore::Racer& Me = Sim.Player();
 	const racecore::RacePhase Phase = Sim.Phase();

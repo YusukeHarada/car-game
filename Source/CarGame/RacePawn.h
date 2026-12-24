@@ -5,6 +5,8 @@
 #include "RaceCore/RaceSim.h"
 #include "RacePawn.generated.h"
 
+namespace racecore { struct CameraPose; }
+
 class UCameraComponent;
 class UEngineSoundComponent;
 
@@ -22,6 +24,7 @@ public:
 	bool WasRestartPressed() const;
 
 	void UpdateView(const racecore::RaceSim& Sim, const racecore::TrackModel& Track, float DeltaSeconds);
+	void SetView(const racecore::CameraPose& Pose); // for the trailer
 
 private:
 	const APlayerController* Controls() const;

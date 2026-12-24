@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
 #include "RaceCore/RaceSim.h"
+#include "TrailerRecorder.h"
 #include "RaceGameMode.generated.h"
 
 class ACarActor;
@@ -23,12 +24,17 @@ public:
 	const racecore::RaceSim* GetSim() const { return Sim.Get(); }
 	const racecore::TrackModel* GetTrack() const { return Track.Get(); }
 	const FString& GetNotice() const { return Notice; }
+	// Off for most of the trailer.
+	bool ShowsHud() const { return !Trailer || Trailer->GetDirector().UsesGameView(); }
 
 private:
-	// Destroyed in reverse order: the simulation refers to the other two.
+	void ShowCars(float DeltaSeconds);
+
+	// Destroyed in reverse order: the simulation refers to the first two, the trailer to the simulation.
 	TUniquePtr<racecore::TrackModel> Track;
 	TUniquePtr<racecore::IGround> Ground;
 	TUniquePtr<racecore::RaceSim> Sim;
+	TUniquePtr<FTrailerRecorder> Trailer; // only while filming
 
 	UPROPERTY()
 	TArray<TObjectPtr<ACarActor>> Cars;
