@@ -19,7 +19,7 @@
 
 ## MacBook Airでの準備
 
-> 実際のMacでの動作はまだ確認できていません。Epicの[公式の対応表](https://dev.epicgames.com/documentation/en-us/unreal-engine/macos-development-requirements-for-unreal-engine?application_version=5.8)には、macOS 27とXcode 27が載っていません（2026年12月時点）。UE 5.8のエディタ用のビルドは通ったという[利用者の報告](https://forums.unrealengine.com/t/ue5-8-unable-to-build-game-on-macos-27/2746676)があるので、この組み合わせで試します。
+> MacBook Air（Apple Silicon、メモリ16GB）、macOS 27.0.1、Xcode 27.0、UE 5.8.4の組み合わせで、エディタ用のビルド、素材の取り込み、エディタでのプレイまで動くことを確かめました（2026年12月）。Epicの[公式の対応表](https://dev.epicgames.com/documentation/en-us/unreal-engine/macos-development-requirements-for-unreal-engine?application_version=5.8)には、macOS 27とXcode 27はまだ載っていません。アプリとしての書き出しは試していません。
 
 1. Epic Games Launcherを入れてサインインし、Unreal Engine **5.8.4** のインストール画面を開きます。オプションではStarter Content、Templates、Engine Source、デバッグ用シンボル、Mac以外の対象機種を外します。表示される必要な容量に、Xcodeと作業用の余裕を足して、空き容量に収まるか確かめます。
 2. App StoreからXcodeを入れて一度起動し、規約に同意します。追加の部品はmacOS用だけで足ります。iOSなどのシミュレーターは要りません。続けて、Xcodeの設定（Settings）の「Components」から**Metal Toolchain**を入れます。描画に必要な部品で、Xcode本体には入っていません。
@@ -32,7 +32,10 @@
 
 車が箱のままのときや、準備に失敗したと出たときは、エディタのOutput Logの入力欄を「Python」に切り替え、`import carassets; carassets.prepare()` と入力してください。
 
-ビルドに失敗したときは、Finderで `CarGame.uproject` を右クリックしてXcodeプロジェクトを生成し、Xcodeでビルドすると詳しいエラーを見られます。`Saved/Logs/` のログも手がかりになります。
+ビルドに失敗したときは、Finderで `CarGame.uproject` を右クリックしてXcodeプロジェクトを生成し、Xcodeでビルドすると詳しいエラーを見られます。ログも手がかりになります。Macでは、ログはプロジェクトの `Saved/Logs/` ではなく、次の場所に書かれます。
+
+- エディタのログ: `~/Library/Logs/Unreal Engine/CarGameEditor/CarGame.log`
+- ビルドのログ: `~/Library/Logs/Unreal Engine/LocalBuildLogs/`
 
 ## 手持ちのコースを使う
 

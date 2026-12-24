@@ -37,7 +37,7 @@ def prepare():
         unreal.EditorDialog.show_message(
             "Coastline Drift",
             "車と景色の準備に失敗しました。仮の見た目でなら遊べます。\n"
-            "Saved/Logs の中の CarGame.log を開発者(またはClaude)に見せてください。",
+            "~/Library/Logs/Unreal Engine/CarGameEditor の中の CarGame.log を開発者(またはClaude)に見せてください。",
             unreal.AppMsgType.OK)
         return
     unreal.log("Cars and scenery are ready.")
