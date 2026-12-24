@@ -1,6 +1,6 @@
 # car-game（仮題: Coastline Drift）
 
-ドリフトとニトロが主役の、アーケード風レーシングゲームです。Unreal Engine 5.6以降のC++プロジェクトで、1コース・3周・12台のレースを遊べます。
+ドリフトとニトロが主役の、アーケード風レーシングゲームです。Unreal Engine 5.8向けのC++プロジェクトで、1コース・3周・12台のレースを遊べます。
 
 車3種類と海沿いのコースの素材が入っています。UEで最初に開いたときに自動で組み込まれるので、素材を探したり買ったりする必要はありません。出典は [Assets/CREDITS.md](Assets/CREDITS.md) にあります。
 
@@ -19,9 +19,11 @@
 
 ## MacBook Airでの準備
 
-1. Epic Games LauncherからUnreal Engineを入れます。
-2. Xcodeを入れて一度起動し、追加コンポーネントを導入します。UEの版によって対応するXcodeが違うので、先に[Epicの対応表](https://dev.epicgames.com/documentation/en-us/unreal-engine/macos-development-requirements-for-unreal-engine)を確認してください（UE 5.8頃は26.0以上で、26.4は非対応）。
-3. UEが5.6以外なら、`CarGame.uproject` をテキストエディタで開き、`"EngineAssociation": "5.6"` を手元の版（例: `"5.7"`）に書き換えます。
+> 実際のMacでの動作はまだ確認できていません。Epicの[公式の対応表](https://dev.epicgames.com/documentation/en-us/unreal-engine/macos-development-requirements-for-unreal-engine?application_version=5.8)には、macOS 27とXcode 27が載っていません（2026年12月時点）。UE 5.8のエディタ用のビルドは通ったという[利用者の報告](https://forums.unrealengine.com/t/ue5-8-unable-to-build-game-on-macos-27/2746676)があるので、この組み合わせで試します。
+
+1. Epic Games Launcherを入れてサインインし、Unreal Engine **5.8.4** のインストール画面を開きます。オプションではStarter Content、Templates、Engine Source、デバッグ用シンボル、Mac以外の対象機種を外します。表示される必要な容量に、Xcodeと作業用の余裕を足して、空き容量に収まるか確かめます。
+2. App StoreからXcodeを入れて一度起動し、規約に同意します。追加の部品はmacOS用だけで足ります。iOSなどのシミュレーターは要りません。
+3. 空き容量をもう一度確かめて、UE 5.8.4を入れます。別の版を使う場合は、`CarGame.uproject` をテキストエディタで開き、`"EngineAssociation": "5.8"` をその版に書き換えます。
 4. `CarGame.uproject` を開きます。モジュールを再ビルドするか聞かれたら「Yes」を選びます。
 5. 初回だけ「車と景色を準備しています」と出ます。「準備ができました」と表示されるまで待ちます。
 6. 再生ボタン（Play）を押し、ゲーム画面を一度クリックしてからEnterを押します。
