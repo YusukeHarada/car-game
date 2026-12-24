@@ -1,0 +1,57 @@
+Coastline Drift（開発中の試作版）
+
+海沿いのコースを12台で3周する、ドリフトが主役のレースゲームです。
+
+
+■ 遊べるMac
+・Apple Silicon（M1以降）のMac
+・メモリは16GBがおすすめです
+Intel製CPUのMacやWindowsでは動きません。
+
+
+■ 最初の開き方
+Appleの確認を受けていない個人制作のアプリなので、最初の1回だけ警告が出ます。
+送り主が知り合い本人であることを確かめてから、進めてください。
+
+1. 「Coastline Drift」を、このフォルダーから「アプリケーション」か
+   デスクトップに移します。
+2. ダブルクリックします。警告が出たら「完了」などで閉じます。
+   「ゴミ箱に入れる」は選ばないでください。
+3. 「システム設定」→「プライバシーとセキュリティ」を開き、下のほうに
+   ある「このまま開く」を押します。
+   このボタンが出るのは、手順2のあと約1時間です。
+4. もう一度確認が出たら「開く」を選びます。
+
+2回目からは、ダブルクリックだけで開きます。
+最初は画面が出るまで時間がかかったり、少しカクついたりすることがあります。
+
+
+■ 操作
+                    キーボード          ゲームパッド
+スタート            Enter               Start / 下ボタン
+アクセル            W / ↑              右トリガー
+ブレーキ            S / ↓              左トリガー
+ハンドル            A・D / ←・→       左スティック、十字キー
+ニトロ              Space               下ボタン
+視点の切り替え      C                   上ボタン
+最初からやり直す    R                   Select
+ゲームを終わる      Command + Q
+
+
+■ ドリフトのコツ
+時速90km以上でハンドルを切りながら、アクセルを一瞬離します。
+滑り始めたらアクセルを踏み直し、角度を保ちます。
+滑っている間にニトロが溜まり、1本以上あれば使えます。
+
+
+■ 遊ぶのをやめるとき
+アプリをゴミ箱に入れるだけです。
+
+
+■ 権利表記
+車: Silver Sports Car、GT Race Car、Electric Hypercar（Mint、CC0 1.0）
+景色: Poly Haven（CC0 1.0）
+
+This game uses Unreal® Engine. Unreal® is a trademark or registered
+trademark of Epic Games, Inc. in the United States of America and elsewhere.
+Unreal® Engine, Copyright 1998 - 2026, Epic Games, Inc. All rights reserved.

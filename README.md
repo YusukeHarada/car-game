@@ -46,6 +46,16 @@
 
 撮影中はゲームの窓を隠さないでください。1コマずつ止めて撮るので画面の動きは遅く見えますが、完成した動画は普通の速さになります。場面とカメラは `Source/CarGame/RaceCore/TrailerDirector.cpp` の表で変えられます。曲と効果音はこのゲーム用に作ったものです。
 
+## 知り合いに渡す（Mac）
+
+UEを入れなくても遊べるアプリを作り、ZIPにまとめます。遊べるのはApple Silicon（M1以降）のMacだけです。15GB以上の空き容量が要ります。
+
+1. `Tools/Release/make_mac_app.sh` を実行します。
+2. `Saved/Release/Coastline Drift/` のアプリを起動し、自分のMacで遊べることを確かめます。
+3. `Saved/Release/CoastlineDrift-Mac.zip` を、Dropboxなどで送ります。
+
+Appleの確認（公証）を受けていないので、受け取った人のMacでは最初に警告が出ます。開き方は、ZIPに入る [はじめにお読みください.txt](Tools/Release/はじめにお読みください.txt) に書いてあります。`Content/ThirdParty/` に入れた市販アセットを使っている場合は、アプリに含めて配ってよいか、先に規約を確かめてください。
+
 ## 手持ちのコースを使う
 
 1. アセットを `Content/ThirdParty/` に入れます。このフォルダーはGitの対象外です。市販アセットは再配布できないことが多いので、公開リポジトリには含めないでください。

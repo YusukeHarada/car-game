@@ -101,6 +101,9 @@ void ARaceHUD::DrawHUD()
 		if (FMath::Fmod(Now, 1.0) < 0.65) { Label(TEXT("PRESS ENTER / START"), Mid, 780, 48, HudYellow, 0.5f); }
 		Label(TEXT("W/S or Up/Down: gas, brake    A/D or Left/Right: steer    SPACE: nitro    C: camera    R: restart"), Mid, 890, 26, HudWhite, 0.5f);
 		Label(TEXT("Lift off the gas while steering to drift. Drifting fills the nitro."), Mid, 930, 26, HudCyan, 0.5f);
+#if PLATFORM_MAC
+		Label(TEXT("Command+Q: quit"), Mid, 970, 26, HudWhite, 0.5f);
+#endif
 		return;
 	}
 
