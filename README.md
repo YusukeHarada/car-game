@@ -55,7 +55,7 @@
 UEを使わずに、同じレースをブラウザで動かす版です。車の動き、ライバル、コース、エンジン音の計算は `RaceCore` をそのまま変換して使い、画面だけを `Web/src/` で描きます。UE版より光や影の質は落ちます。
 
 - `Web/build.sh`: `build/web/index.html` を作ります。この1ファイルだけで遊べます。[Emscripten](https://emscripten.org/) とNode.jsが要ります。
-- `Web/test/check.sh`: 元のC++と同じレースになるか、開いて遊べるかを検査します。
+- `Web/test/check.sh`: 元のC++と同じレースになるか、開いて遊べるか、スマホの画面で指だけで遊べるかを検査します。
 - `Web/record.cjs`: 公開用READMEに載せるGIF（`Web/play.gif`）を撮り直します。
 - `Web/publish.sh 出力先`: 公開用リポジトリ（[coastline-drift](https://github.com/YusukeHarada/coastline-drift)）に入れる一式を書き出します。直すときは、公開用ではなくこちらを直してください。
 
