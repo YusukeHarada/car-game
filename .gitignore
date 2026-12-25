@@ -22,3 +22,6 @@ __pycache__/
 
 # Test build
 /build/
+
+# Browser version
+node_modules/
